@@ -1,0 +1,6 @@
+{
+  "name": "StreamSave Studio",
+  "description": "Fast YouTube, Instagram, and public media link extractor for downloading HD video (MP4) and high-bitrate audio (MP3/WAV) streams.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

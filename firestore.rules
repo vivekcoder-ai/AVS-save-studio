@@ -1,0 +1,123 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global Hardened Primitives
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Validation Blueprint: VaultItem
+    function isValidVaultItem(data) {
+      return data.keys().hasAll(['userId', 'title', 'url', 'platform', 'category', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'title', 'url', 'platform', 'category', 'notes', 'createdAt'])
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
+        && data.userId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.url is string && data.url.size() >= 1 && data.url.size() <= 500
+        && data.platform is string && data.platform.size() >= 1 && data.platform.size() <= 60
+        && data.category is string && data.category.size() <= 20
+        && (data.category == 'favorite' || data.category == 'history' || data.category == 'shayari')
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 500))
+        && data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: CreatorPreset
+    function isValidCreatorPreset(data) {
+      return data.keys().hasAll([
+          'userId',
+          'presetName',
+          'watermarkText',
+          'watermarkPosition',
+          'watermarkSize',
+          'audioEffect',
+          'videoFilter',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'presetName',
+          'watermarkText',
+          'watermarkPosition',
+          'watermarkSize',
+          'audioEffect',
+          'videoFilter',
+          'updatedAt'
+        ])
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
+        && data.userId == request.auth.uid
+        && data.presetName is string && data.presetName.size() >= 1 && data.presetName.size() <= 80
+        && data.watermarkText is string && data.watermarkText.size() >= 1 && data.watermarkText.size() <= 24
+        && data.watermarkPosition is string && data.watermarkPosition.size() <= 20
+        && (data.watermarkPosition == 'bottom-right' || data.watermarkPosition == 'top-right' || data.watermarkPosition == 'bottom-left')
+        && data.watermarkSize is string && data.watermarkSize.size() <= 16
+        && (data.watermarkSize == 'small' || data.watermarkSize == 'medium' || data.watermarkSize == 'large')
+        && data.audioEffect is string && data.audioEffect.size() <= 24
+        && (data.audioEffect == 'none' || data.audioEffect == 'slowed-reverb' || data.audioEffect == 'bass-boost' || data.audioEffect == 'nightcore')
+        && data.videoFilter is string && data.videoFilter.size() <= 24
+        && (data.videoFilter == 'none' || data.videoFilter == 'cinematic-dark' || data.videoFilter == 'bw-noir' || data.videoFilter == 'vintage-warm')
+        && data.updatedAt is timestamp;
+    }
+
+    // Collection: /vaultItems/{itemId}
+    match /vaultItems/{itemId} {
+      allow get: if isSignedIn() && isValidId(itemId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(itemId)
+        && isValidVaultItem(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(itemId)
+        && isValidVaultItem(incoming())
+        && existing().userId == request.auth.uid
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'notes', 'category']);
+      allow delete: if isSignedIn() && isValidId(itemId) && existing().userId == request.auth.uid;
+    }
+
+    // Collection: /creatorPresets/{presetId}
+    match /creatorPresets/{presetId} {
+      allow get: if isSignedIn() && isValidId(presetId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(presetId)
+        && isValidCreatorPreset(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(presetId)
+        && isValidCreatorPreset(incoming())
+        && existing().userId == request.auth.uid
+        && incoming().userId == existing().userId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'presetName',
+          'watermarkText',
+          'watermarkPosition',
+          'watermarkSize',
+          'audioEffect',
+          'videoFilter',
+          'updatedAt'
+        ]);
+      allow delete: if isSignedIn() && isValidId(presetId) && existing().userId == request.auth.uid;
+    }
+  }
+}

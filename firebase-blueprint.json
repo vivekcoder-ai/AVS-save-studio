@@ -1,0 +1,122 @@
+{
+  "entities": {
+    "VaultItem": {
+      "title": "VaultItem",
+      "description": "A saved favorite link, cloud download history item, or saved shayari/caption in the user's AVS Cloud Vault.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID of the authenticated owner.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "title": {
+          "type": "string",
+          "description": "Display title of the media item or shayari.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "url": {
+          "type": "string",
+          "description": "Source media URL or reference link.",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "platform": {
+          "type": "string",
+          "description": "Detected media platform or tag.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "category": {
+          "type": "string",
+          "description": "Vault entry category.",
+          "enum": ["favorite", "history", "shayari"],
+          "maxLength": 20
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional shayari lines, hashtags, or format notes.",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        }
+      },
+      "required": ["userId", "title", "url", "platform", "category", "createdAt"]
+    },
+    "CreatorPreset": {
+      "title": "CreatorPreset",
+      "description": "A user's saved AVS watermark, audio FX, and video filter preset synced across devices.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID of the authenticated owner.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "presetName": {
+          "type": "string",
+          "description": "Name of the saved creator preset.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "watermarkText": {
+          "type": "string",
+          "description": "Custom watermark text (e.g. AVS, @l_avs_l, @avs_alfaaz).",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "watermarkPosition": {
+          "type": "string",
+          "enum": ["bottom-right", "top-right", "bottom-left"],
+          "maxLength": 20
+        },
+        "watermarkSize": {
+          "type": "string",
+          "enum": ["small", "medium", "large"],
+          "maxLength": 16
+        },
+        "audioEffect": {
+          "type": "string",
+          "enum": ["none", "slowed-reverb", "bass-boost", "nightcore"],
+          "maxLength": 24
+        },
+        "videoFilter": {
+          "type": "string",
+          "enum": ["none", "cinematic-dark", "bw-noir", "vintage-warm"],
+          "maxLength": 24
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when preset was saved."
+        }
+      },
+      "required": [
+        "userId",
+        "presetName",
+        "watermarkText",
+        "watermarkPosition",
+        "watermarkSize",
+        "audioEffect",
+        "videoFilter",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/vaultItems/{itemId}": {
+      "schema": "VaultItem",
+      "description": "Stores user-owned favorite media links, saved shayari/captions, and cloud download history."
+    },
+    "/creatorPresets/{presetId}": {
+      "schema": "CreatorPreset",
+      "description": "Stores user-owned AVS creator studio presets (watermark, audio FX, video filter)."
+    }
+  }
+}
